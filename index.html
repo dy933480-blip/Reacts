@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="MT5 Control">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="data:application/manifest+json,{ 
+        \"name\": \"MT5 Bot Control\", 
+        \"short_name\": \"MT5 Control\", 
+        \"start_url\": \".\", 
+        \"display\": \"standalone\", 
+        \"background_color\": \"#000000\", 
+        \"theme_color\": \"#00b894\", 
+        \"icons\": [{ 
+            \"src\": \"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%2300b894'/%3E%3Ctext x='50' y='67' font-size='50' text-anchor='middle' fill='white' font-family='Arial'%3E🔔%3C/text%3E%3C/svg%3E\", 
+            \"sizes\": \"any\", 
+            \"type\": \"image/svg+xml\", 
+            \"purpose\": \"any\" 
+        }] 
+    }">
+    <title>MT5 Bot Control - Installable App</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #000000;
+            color: #f0f0f0;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            touch-action: manipulation;
+        }
+
+        body {
+            overscroll-behavior: none;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding-bottom: env(safe-area-inset-bottom, 20px);
+        }
+
+        h1 {
+            font-size: 1.7rem;
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .install-prompt {
+            background: linear-gradient(135deg, #00b894, #00a3ff);
+            padding: 12px 18px;
+            border-radius: 24px;
+            margin-bottom: 20px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            animation: slideDown 0.3s ease;
+        }
+        
+        @keyframes slideDown {
+            from {
+                transform: translateY(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .install-prompt button {
+            background: white;
+            color: #00b894;
+            width: auto;
+            margin: 0;
+            padding: 8px 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        input, select, button {
+            font-size: 18px;
+            padding: 14px 18px;
+            margin: 8px 0 14px 0;
+            border-radius: 24px;
+            border: none;
+            width: 100%;
+            font-weight: 500;
+            transition: 0.2s;
+            -webkit-appearance: none;
+            appearance: none;
+            touch-action: manipulation;
+        }
+
+        input, select {
+            background: #121212;
+            color: white;
+            text-align: center;
+            border: 1px solid #2c2c3a;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #00e6b8;
+            box-shadow: 0 0 0 2px rgba(0, 230, 184, 0.3);
+        }
+
+        button {
+            background: #00b894;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,184,148,0.3);
+            transform: translateZ(0);
+            will-change: transform;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        button:disabled {
+            background: #4a5b55;
+            opacity: 0.6;
+            transform: none;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 14px 18px;
+            background: #0f0f14;
+            border-radius: 24px;
+            font-size: 0.9rem;
+            border-left: 4px solid #00b894;
+            font-weight: 500;
+            word-break: break-word;
+            transform: translateZ(0);
+        }
+
+        .bell-wrapper {
+            position: fixed;
+            top: max(12px, env(safe-area-inset-top, 12px));
+            right: max(16px, env(safe-area-inset-right, 16px));
+            z-index: 1000;
+            cursor: pointer;
+            min-width: 50px;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        .bell-icon {
+            font-size: 32px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+            transition: transform 0.2s ease;
+            background: rgba(0,0,0,0.6);
+            border-radius: 50%;
+            width: 52px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+            position: relative;
+            transform: translateZ(0);
+            will-change: transform;
+        }
+
+        .bell-icon.active {
+            transform: scale(1.12);
+            text-shadow: 0 0 6px #ffd966;
+        }
+
+        .badge-count {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background: #e74c3c;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            min-width: 20px;
+            height: 20px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 6px;
+            font-family: monospace;
+            box-shadow: 0 0 2px black;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: visibility 0.2s, opacity 0.2s;
+        }
+        
+        .modal-overlay.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        .modal-container {
+            background: #0c0c12;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            border-radius: 28px;
+            border: 1px solid #2a2a36;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.6);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 22px;
+            background: #111118;
+            border-bottom: 1px solid #252530;
+        }
+        
+        .modal-header h3 {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #e2e8ff;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            color: #a0a0b5;
+            font-size: 32px;
+            cursor: pointer;
+            width: auto;
+            padding: 0;
+            margin: 0;
+            font-weight: bold;
+            box-shadow: none;
+            line-height: 1;
+            min-width: 44px;
+            min-height: 44px;
+        }
+        
+        .history-list-modal {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 0;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .history-item-modal {
+            padding: 14px 20px;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #1e1e28;
+            color: #cfdef5;
+            font-family: monospace;
+            word-break: break-word;
+        }
+        
+        .history-item-modal time {
+            color: #7e8aa8;
+            margin-right: 12px;
+            font-size: 0.7rem;
+        }
+        
+        .modal-footer {
+            padding: 12px 18px;
+            border-top: 1px solid #252530;
+            display: flex;
+            justify-content: flex-end;
+            background: #0c0c12;
+        }
+        
+        .clear-history-btn-modal {
+            background: #2a1e2a;
+            color: #e0a0a0;
+            border: none;
+            font-size: 14px;
+            padding: 10px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            width: auto;
+            margin: 0;
+            box-shadow: none;
+            min-width: 100px;
+        }
+
+        .offline-indicator {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: #e74c3c;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            display: none;
+            z-index: 1000;
+        }
+
+        .notif-status {
+            font-size: 10px;
+            margin-left: 8px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            background: #2a2a36;
+        }
+        .notif-status.granted { background: #00b894; }
+        .notif-status.denied { background: #e74c3c; }
+
+        @media (max-width: 550px) {
+            body {
+                padding: 16px;
+            }
+            input, select, button {
+                font-size: 16px;
+                padding: 14px 16px;
+            }
+            .bell-icon {
+                width: 48px;
+                height: 48px;
+                font-size: 28px;
+            }
+        }
+
+        @media (hover: hover) {
+            button:hover {
+                transform: scale(1.02);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>
+        MT5 Bot Control
+        <span style="font-size: 12px; background: #00b89420; padding: 4px 12px; border-radius: 20px;">PWA</span>
+        <span id="notifStatus" class="notif-status">🔔 Loading</span>
+    </h1>
+    
+    <div id="installPrompt" class="install-prompt" style="display: none;">
+        <span>📱 Install App for better experience</span>
+        <button id="installBtn">Install</button>
+    </div>
+
+    <select id="levelSelect">
+        <option value="level1">Level 1</option>
+        <option value="level2">Level 2</option>
+        <option value="level3">Level 3</option>
+    </select>
+
+    <input type="number" id="entryLevel" placeholder="Select a level to see value" step="any" autocomplete="off">
+
+    <button id="sendBtn">Send to Bot</button>
+
+    <div class="status" id="status">Ready</div>
+</div>
+
+<div id="bellWrapper" class="bell-wrapper">
+    <div class="bell-icon" id="bellIcon">
+        🔔
+        <span id="badgeCount" class="badge-count" style="display: none;">0</span>
+    </div>
+</div>
+
+<div id="offlineIndicator" class="offline-indicator">📡 Offline Mode</div>
+
+<div id="historyModal" class="modal-overlay">
+    <div class="modal-container">
+        <div class="modal-header">
+            <h3>Modification History</h3>
+            <button class="close-modal" id="closeModalBtn">&times;</button>
+        </div>
+        <div id="modalHistoryList" class="history-list-modal">
+            <div class="empty-history">No modifications yet</div>
+        </div>
+        <div class="modal-footer">
+            <button id="clearHistoryModalBtn" class="clear-history-btn-modal">Clear history</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging-compat.js"></script>
+
+<script>
+    // ========== PWA INSTALLATION ==========
+    let deferredPrompt;
+    const installPrompt = document.getElementById('installPrompt');
+    const installBtn = document.getElementById('installBtn');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (!window.matchMedia('(display-mode: standalone)').matches) {
+            installPrompt.style.display = 'flex';
+        }
+    });
+
+    installBtn.addEventListener('click', async () => {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') {
+                installPrompt.style.display = 'none';
+            }
+            deferredPrompt = null;
+        }
+    });
+
+    window.addEventListener('appinstalled', () => {
+        installPrompt.style.display = 'none';
+        console.log('App installed successfully');
+    });
+
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+        installPrompt.style.display = 'none';
+    }
+
+    // ========== FIREBASE CONFIG ==========
+    const firebaseConfig = {
+        apiKey: "AIzaSyBspjmgXHREXHciKYyunLwPdBnuQhepj1U",
+        authDomain: "altibex-19bc2.firebaseapp.com",
+        databaseURL: "https://altibex-19bc2-default-rtdb.firebaseio.com/",
+        projectId: "altibex-19bc2",
+        messagingSenderId: "677671233398",
+        appId: "1:677671233398:web:8b38860b819864d2123c57"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    const messaging = firebase.messaging();
+    
+    database.goOnline();
+    
+    // ========== STATE ==========
+    let currentValues = { level1: null, level2: null, level3: null };
+    let unreadCount = 0;
+    let modificationHistory = [];
+    let saveTimer = null;
+    let lastRenderData = null;
+    let isOnline = navigator.onLine;
+    let fcmToken = null;
+    
+    // ========== INP OPTIMIZATION: Typing state management ==========
+    let isUserTyping = false;
+    let typingTimeout = null;
+    let pendingData = null;
+    let pendingUIUpdateId = null;
+    let updateScheduled = false;
+    
+    // ========== DOM ELEMENTS ==========
+    const levelSelect = document.getElementById('levelSelect');
+    const entryInput = document.getElementById('entryLevel');
+    const sendBtn = document.getElementById('sendBtn');
+    const statusDiv = document.getElementById('status');
+    const bellWrapper = document.getElementById('bellWrapper');
+    const badgeSpan = document.getElementById('badgeCount');
+    const bellIcon = document.getElementById('bellIcon');
+    const modalOverlay = document.getElementById('historyModal');
+    const modalHistoryList = document.getElementById('modalHistoryList');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const clearHistoryBtn = document.getElementById('clearHistoryModalBtn');
+    const offlineIndicator = document.getElementById('offlineIndicator');
+    const notifStatusSpan = document.getElementById('notifStatus');
+    
+    // ========== INP: Track typing state on input field ==========
+    entryInput.addEventListener('focus', () => {
+        isUserTyping = true;
+    });
+    
+    entryInput.addEventListener('blur', () => {
+        isUserTyping = false;
+        const selected = levelSelect.value;
+        if (currentValues[selected] !== undefined && currentValues[selected] !== null) {
+            const currentInput = parseFloat(entryInput.value);
+            if (isNaN(currentInput)) {
+                entryInput.value = currentValues[selected];
+                entryInput.placeholder = `Current: ${currentValues[selected]}`;
+            }
+        }
+        if (pendingData) {
+            updateUI(pendingData);
+            pendingData = null;
+        }
+    });
+    
+    entryInput.addEventListener('input', () => {
+        clearTimeout(typingTimeout);
+        isUserTyping = true;
+        
+        if (pendingUIUpdateId) {
+            if ('cancelIdleCallback' in window) {
+                cancelIdleCallback(pendingUIUpdateId);
+            }
+            pendingUIUpdateId = null;
+        }
+        
+        typingTimeout = setTimeout(() => {
+            isUserTyping = false;
+            if (pendingData) {
+                updateUI(pendingData);
+                pendingData = null;
+            }
+        }, 1000);
+    });
+    
+    // ========== SIMPLE HASH FUNCTION ==========
+    function getDataHash(data) {
+        if (!data) return '';
+        return `${data.level1}|${data.level2}|${data.level3}`;
+    }
+    
+    // ========== OFFLINE DETECTION ==========
+    function updateOnlineStatus() {
+        isOnline = navigator.onLine;
+        if (isOnline) {
+            offlineIndicator.style.display = 'none';
+            statusDiv.style.borderLeftColor = "#00b894";
+        } else {
+            offlineIndicator.style.display = 'block';
+            statusDiv.style.borderLeftColor = "#e74c3c";
+            statusDiv.innerHTML = "⚠️ Offline - Using cached data";
+        }
+    }
+    
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    updateOnlineStatus();
+    
+    // ========== OPTIMIZED DEBOUNCED SAVE ==========
+    function debouncedSave() {
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+            try {
+                if ('requestIdleCallback' in window) {
+                    requestIdleCallback(() => {
+                        localStorage.setItem('mt5_history_pwa', JSON.stringify(modificationHistory));
+                        localStorage.setItem('mt5_values_pwa', JSON.stringify(currentValues));
+                    });
+                } else {
+                    localStorage.setItem('mt5_history_pwa', JSON.stringify(modificationHistory));
+                    localStorage.setItem('mt5_values_pwa', JSON.stringify(currentValues));
+                }
+            } catch(e) {}
+        }, 1000);
+    }
+    
+    // ========== LOAD FROM CACHE ==========
+    try {
+        const cachedHistory = localStorage.getItem('mt5_history_pwa');
+        if (cachedHistory) {
+            modificationHistory = JSON.parse(cachedHistory);
+        }
+        const cachedValues = localStorage.getItem('mt5_values_pwa');
+        if (cachedValues) {
+            currentValues = JSON.parse(cachedValues);
+            const selected = levelSelect.value;
+            if (currentValues[selected]) {
+                entryInput.value = currentValues[selected];
+                entryInput.placeholder = `Current: ${currentValues[selected]}`;
+            }
+            const summary = [];
+            if (currentValues.level1 !== null) summary.push(`level1=${currentValues.level1}`);
+            if (currentValues.level2 !== null) summary.push(`level2=${currentValues.level2}`);
+            if (currentValues.level3 !== null) summary.push(`level3=${currentValues.level3}`);
+            if (summary.length) statusDiv.innerHTML = summary.join(' · ');
+        }
+    } catch(e) {}
+    
+    // ========== OPTIMIZED RENDER MODAL ==========
+    let modalRenderScheduled = false;
+    function renderModalHistory() {
+        if (!modalHistoryList) return;
+        if (modalRenderScheduled) return;
+        modalRenderScheduled = true;
+        
+        const render = () => {
+            if (modificationHistory.length === 0) {
+                modalHistoryList.innerHTML = '<div class="empty-history">No modifications yet</div>';
+            } else {
+                const reversed = [...modificationHistory].reverse();
+                const html = reversed.map(item => {
+                    const date = new Date(item.timestamp);
+                    const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    const dateStr = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+                    return `<div class="history-item-modal"><time>${dateStr} ${timeStr}</time> ${item.text}</div>`;
+                }).join('');
+                modalHistoryList.innerHTML = html;
+                if (modalHistoryList.scrollTo) modalHistoryList.scrollTop = 0;
+            }
+            modalRenderScheduled = false;
+        };
+        
+        if ('requestIdleCallback' in window) {
+            requestIdleCallback(render);
+        } else {
+            setTimeout(render, 10);
+        }
+    }
+    
+    // ========== ADD TO HISTORY AND BADGE ==========
+    function addToHistoryAndBadge(levelName, newValue) {
+        const levelNum = levelName.slice(-1);
+        const msg = `Level ${levelNum} was modified to ${newValue}`;
+        
+        unreadCount++;
+        badgeSpan.innerText = unreadCount > 99 ? '99+' : unreadCount;
+        badgeSpan.style.display = 'flex';
+        
+        modificationHistory.push({ text: msg, timestamp: Date.now() });
+        renderModalHistory();
+        debouncedSave();
+        
+        requestAnimationFrame(() => {
+            bellIcon.classList.add('active');
+            setTimeout(() => bellIcon.classList.remove('active'), 300);
+        });
+    }
+    
+    // ========== OPTIMIZED UPDATE UI ==========
+    function updateUI(data) {
+        if (!data || updateScheduled) return;
+        if (isUserTyping) {
+            pendingData = data;
+            return;
+        }
+        
+        const renderKey = getDataHash(data);
+        if (renderKey === lastRenderData) return;
+        lastRenderData = renderKey;
+        
+        updateScheduled = true;
+        
+        const updateFn = () => {
+            const levels = ['level1', 'level2', 'level3'];
+            
+            for (let lvl of levels) {
+                const newVal = data[lvl];
+                const oldVal = currentValues[lvl];
+                
+                if (newVal !== undefined && oldVal !== newVal) {
+                    currentValues[lvl] = newVal;
+                    if ('requestIdleCallback' in window) {
+                        requestIdleCallback(() => addToHistoryAndBadge(lvl, newVal));
+                    } else {
+                        setTimeout(() => addToHistoryAndBadge(lvl, newVal), 50);
+                    }
+                } else if (newVal !== undefined) {
+                    currentValues[lvl] = newVal;
+                }
+            }
+            
+            const summary = [];
+            if (currentValues.level1 !== null) summary.push(`level1=${currentValues.level1}`);
+            if (currentValues.level2 !== null) summary.push(`level2=${currentValues.level2}`);
+            if (currentValues.level3 !== null) summary.push(`level3=${currentValues.level3}`);
+            
+            if (summary.length) {
+                statusDiv.innerHTML = summary.join(' · ');
+            }
+            
+            if (!isUserTyping) {
+                const selected = levelSelect.value;
+                if (currentValues[selected] !== undefined && currentValues[selected] !== null) {
+                    const currentInput = parseFloat(entryInput.value);
+                    if (currentInput !== currentValues[selected]) {
+                        entryInput.value = currentValues[selected];
+                        entryInput.placeholder = `Current: ${currentValues[selected]}`;
+                    }
+                }
+            }
+            
+            debouncedSave();
+            updateScheduled = false;
+        };
+        
+        if ('requestIdleCallback' in window) {
+            requestIdleCallback(updateFn);
+        } else {
+            setTimeout(updateFn, 10);
+        }
+    }
+    
+    // ========== FIREBASE LISTENER ==========
+    let isFirstData = true;
+    
+    database.ref('trading_levels').on('value', (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+            if (isFirstData) {
+                isFirstData = false;
+                const levels = ['level1', 'level2', 'level3'];
+                for (let lvl of levels) {
+                    if (data[lvl] !== undefined) currentValues[lvl] = data[lvl];
+                }
+                const summary = [];
+                if (currentValues.level1 !== null) summary.push(`level1=${currentValues.level1}`);
+                if (currentValues.level2 !== null) summary.push(`level2=${currentValues.level2}`);
+                if (currentValues.level3 !== null) summary.push(`level3=${currentValues.level3}`);
+                statusDiv.innerHTML = summary.length ? summary.join(' · ') : "Ready";
+                
+                const selected = levelSelect.value;
+                if (currentValues[selected]) {
+                    entryInput.value = currentValues[selected];
+                    entryInput.placeholder = `Current: ${currentValues[selected]}`;
+                }
+                lastRenderData = getDataHash(data);
+                return;
+            }
+            
+            if ('requestIdleCallback' in window) {
+                if (pendingUIUpdateId) cancelIdleCallback(pendingUIUpdateId);
+                pendingUIUpdateId = requestIdleCallback(() => {
+                    updateUI(data);
+                    pendingUIUpdateId = null;
+                }, { timeout: 500 });
+            } else {
+                setTimeout(() => updateUI(data), 50);
+            }
+        }
+    });
+    
+    // ========== SEND FUNCTION ==========
+    async function sendToFirebase() {
+        const level = levelSelect.value;
+        const rawValue = entryInput.value;
+        const value = parseFloat(rawValue);
+        
+        if (isNaN(value)) {
+            statusDiv.innerHTML = "Invalid number";
+            statusDiv.style.borderLeftColor = "#e74c3c";
+            setTimeout(() => { statusDiv.style.borderLeftColor = "#00b894"; }, 1500);
+            return;
+        }
+        
+        sendBtn.disabled = true;
+        statusDiv.innerHTML = "Sending...";
+        
+        try {
+            await database.ref('trading_levels/' + level).set(value);
+            statusDiv.innerHTML = `${level} = ${value}`;
+            setTimeout(() => {
+                if (statusDiv.innerHTML.includes(value)) {
+                    const summary = [];
+                    if (currentValues.level1 !== null) summary.push(`level1=${currentValues.level1}`);
+                    if (currentValues.level2 !== null) summary.push(`level2=${currentValues.level2}`);
+                    if (currentValues.level3 !== null) summary.push(`level3=${currentValues.level3}`);
+                    statusDiv.innerHTML = summary.join(' · ');
+                }
+            }, 1500);
+        } catch(err) {
+            statusDiv.innerHTML = "Failed - Check connection";
+            statusDiv.style.borderLeftColor = "#e74c3c";
+            setTimeout(() => { statusDiv.style.borderLeftColor = "#00b894"; }, 2000);
+        }
+        
+        sendBtn.disabled = false;
+    }
+    
+    // ========== BELL CLICK ==========
+    function openHistoryModal() {
+        unreadCount = 0;
+        badgeSpan.style.display = 'none';
+        renderModalHistory();
+        modalOverlay.classList.add('active');
+    }
+    
+    function closeModal() {
+        modalOverlay.classList.remove('active');
+    }
+    
+    // ========== FCM PUSH NOTIFICATIONS ==========
+    async function initPushNotifications() {
+        try {
+            console.log('1️⃣ Initializing push notifications...');
+            
+            if (!('serviceWorker' in navigator)) {
+                throw new Error('Service Worker not supported');
+            }
+            
+            console.log('2️⃣ Registering service worker...');
+            const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+            console.log('✅ Service Worker registered:', registration);
+            
+            console.log('3️⃣ Requesting notification permission...');
+            const permission = await Notification.requestPermission();
+            
+            if (permission !== 'granted') {
+                throw new Error(`Permission denied: ${permission}`);
+            }
+            
+            console.log('4️⃣ Getting FCM token...');
+            const vapidKey = 'BDpmmdRM9qDmpN9vZBTHXVEBxIyJU_Pc2ZXCIqborayKgUTGRU9phaIMHiIGPDdf9eCUE72pDiczlofH_EpJj7M';
+            
+            const token = await messaging.getToken({ 
+                vapidKey: vapidKey,
+                serviceWorkerRegistration: registration
+            });
+            
+            if (token) {
+                fcmToken = token;
+                console.log('✅ FCM Token:', token.substring(0, 50) + '...');
+                notifStatusSpan.innerText = '✅ Allowed';
+                notifStatusSpan.className = 'notif-status granted';
+                statusDiv.innerHTML += ' | 🔔 Push ready';
+                
+                // Store token in Firebase
+                const tokensRef = database.ref('push_tokens');
+                const snapshot = await tokensRef.once('value');
+                let tokenExists = false;
+                
+                if (snapshot.exists()) {
+                    snapshot.forEach((child) => {
+                        if (child.val().token === token) tokenExists = true;
+                    });
+                }
+                
+                if (!tokenExists) {
+                    await tokensRef.push({
+                        token: token,
+                        userAgent: navigator.userAgent,
+                        timestamp: firebase.database.ServerValue.TIMESTAMP,
+                        lastSeen: firebase.database.ServerValue.TIMESTAMP
+                    });
+                    console.log('✅ Token saved to Firebase');
+                }
+                
+                localStorage.setItem('fcm_token', token);
+            } else {
+                console.log('No registration token available');
+                statusDiv.innerHTML += ' | ⚠️ No FCM token';
+            }
+        } catch (err) {
+            console.error('❌ Push notification error:', err);
+            notifStatusSpan.innerText = '⚠️ Error';
+            notifStatusSpan.className = 'notif-status denied';
+            statusDiv.innerHTML += ` | ⚠️ ${err.message || 'Push failed'}`;
+        }
+    }
+    
+    // ========== FOREGROUND MESSAGE HANDLER ==========
+    messaging.onMessage((payload) => {
+        console.log('📱 Foreground message received:', payload);
+        
+        let title = 'MT5 Bot Update';
+        let body = 'A trading level has been updated';
+        
+        if (payload.notification) {
+            title = payload.notification.title || title;
+            body = payload.notification.body || body;
+        }
+        
+        if (payload.data) {
+            title = payload.data.title || title;
+            body = payload.data.body || body;
+        }
+        
+        // Show system notification even when app is open
+        if (Notification.permission === 'granted') {
+            navigator.serviceWorker.ready.then(reg => {
+                reg.showNotification(title, {
+                    body: body,
+                    icon: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect width="100" height="100" fill="%2300b894"/%3E%3Ctext x="50" y="67" font-size="50" text-anchor="middle" fill="white"%3E🔔%3C/text%3E%3C/svg%3E',
+                    vibrate: [200, 100, 200],
+                    requireInteraction: true,
+                    tag: 'mt5-foreground'
+                });
+            }).catch(err => {
+                console.error('Failed to show foreground notification:', err);
+            });
+        }
+        
+        // Update bell and history if level data is included
+        if (payload.data && payload.data.level && payload.data.value) {
+            addToHistoryAndBadge(payload.data.level, payload.data.value);
+        }
+    });
+    
+    // ========== EVENT LISTENERS ==========
+    sendBtn.onclick = sendToFirebase;
+    bellWrapper.onclick = openHistoryModal;
+    closeModalBtn.onclick = closeModal;
+    modalOverlay.onclick = (e) => { if (e.target === modalOverlay) closeModal(); };
+    
+    clearHistoryBtn.onclick = () => {
+        if (confirm("Delete all saved modification messages?")) {
+            modificationHistory = [];
+            renderModalHistory();
+            debouncedSave();
+            console.log("History cleared");
+        }
+    };
+    
+    levelSelect.onchange = () => {
+        if (!isUserTyping) {
+            const selected = levelSelect.value;
+            if (currentValues[selected] !== undefined && currentValues[selected] !== null) {
+                entryInput.value = currentValues[selected];
+                entryInput.placeholder = `Current: ${currentValues[selected]}`;
+            } else {
+                entryInput.value = '';
+                entryInput.placeholder = `No value set yet`;
+            }
+        } else {
+            pendingData = currentValues;
+        }
+    };
+    
+    // Touch feedback with passive flag
+    const touchButtons = document.querySelectorAll('button, .bell-wrapper');
+    touchButtons.forEach(btn => {
+        btn.addEventListener('touchstart', () => {
+            btn.style.opacity = '0.7';
+        }, { passive: true });
+        btn.addEventListener('touchend', () => {
+            btn.style.opacity = '1';
+        }, { passive: true });
+    });
+    
+    // Initialize push notifications after page loads
+    setTimeout(() => {
+        initPushNotifications();
+    }, 2000);
+    
+    console.log("✅ PWA Ready - Push Notifications Enabled");
+</script>
+</body>
+</html>
